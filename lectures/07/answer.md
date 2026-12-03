@@ -133,10 +133,10 @@ REPORT RequestId: ba73cfdc-d305-4c9e-a474-55272ab1e44e    Duration: 2632.77 ms B
 
 <!-- 実装まで進んだら書きます。 -->
 
-- 変更したところと理由：
-- plan の差分（最後の行と、変わるリソース）：
-- 変更の前後の結果（同じ質問での違い）：
-- 戻し方と、戻した結果：
+- 変更したところと理由：terraform.tfvarsの model_id = "us.amazon.nova-lite-v1:0" → model_id = "us.amazon.nova-micro-v1:0" へ。理由は設定1か所でモデルを差し替えられるかを確かめるため
+- plan の差分（最後の行と、変わるリソース）：最後の行は "0 to add, 1 to change, 0 to destroy"。aws_lambda_function.chat の環境変数 MODEL_ID のみ変更（モデルIDが nova-lite から nova-micro に変更）、コードは不変。terraform state listの結果も不変であった。
+- 変更の前後の結果（同じ質問での違い）：モデルは切り替わっていた。"Hello"に対する出力は、52→83トークンと増えたように見えたが、会話履歴が入力に累積していたためであった（inputTokens が 1 → 323）。会話をリセットして条件を揃えたところ、44トークンと減少に転じた。ただし各1回なので明らかな差とは言い切れない。応答時間は同じnova-microのウォーム同士でも717〜1259msとばらつきがあり、比較はできなかった。副産物として、会話履歴の積まれ方（前の回答＋今の入力＋管理情報4トークン）が2例で確認できた。
+- 戻し方と、戻した結果：terraform.tfvars の model_id を "us.amazon.nova-lite-v1:0" に書き直して plan と applyを行った。その結果、Plan: 0 to add, 1 to change, 0 to destroy.が表示され、applyでmodel_id = "us.amazon.nova-lite-v1:0"を確認した。さらに再度"Hello"と入力後に、ログで Using model: us.amazon.nova-lite-v1:0 になっていることを確認した。
 
 ### 発展1 の記録
 
@@ -148,6 +148,7 @@ REPORT RequestId: ba73cfdc-d305-4c9e-a474-55272ab1e44e    Duration: 2632.77 ms B
 - 観測した失敗と、その原因・修正の根拠：
 - 動作の結果（Lambda のログなど）：
 - 元に戻した結果（発展2 に進む場合。plan の最後の行と、ログの `Using model:`）：
+
 
 ### 発展2 の記録
 
@@ -171,6 +172,6 @@ REPORT RequestId: ba73cfdc-d305-4c9e-a474-55272ab1e44e    Duration: 2632.77 ms B
 <!-- 宿題まで書き終え、もう AWS を使わないと決めたときに片付けて、この欄を書いて push します。
      期限を過ぎても発展を続ける場合は「後で行う」を選んで予定の時期を書き、片付けたらこの欄を書き直して push します。 -->
 
-- 片付けの状況：済 / 後で行う（予定の時期：　　）
-- `terraform destroy` の最後の行：
-- state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：
+- 片付けの状況：済
+- `terraform destroy` の最後の行：Destroy complete! Resources: 36 destroyed.
+- state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：バケット simplechat-tfstate-<ACCOUNT_ID>-us-east-1 を削除しました。
